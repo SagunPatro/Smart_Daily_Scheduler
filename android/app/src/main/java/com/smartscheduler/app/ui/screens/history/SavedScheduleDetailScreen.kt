@@ -135,22 +135,22 @@ fun SavedScheduleDetailScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp, topStart = 14.dp, topEnd = 14.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFFFAF7FD)),
-                        border = BorderStroke(1.5.dp, Color(0xFFD8B4FE)),
+                        colors = CardDefaults.cardColors(containerColor = NotepadCardSurface),
+                        border = BorderStroke(1.5.dp, NotepadCardBorder),
                         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
                     ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
-                            // 1. Light Purple Spirals at the top of the note
+                            // 1. Purple Spirals at the top of the note
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(Color(0xFFF3E8FF).copy(alpha = 0.5f))
+                                    .background(NotepadSpiralHeader)
                                     .padding(vertical = 4.dp)
                             ) {
                                 SpiralBindingHeader(
                                     spiralColor = Color(0xFFC084FC),
                                     spiralHighlight = Color(0xFFE9D5FF),
-                                    holeColor = Color(0xFF382952)
+                                    holeColor = Color(0xFF130E20)
                                 )
                             }
 
@@ -175,7 +175,7 @@ fun SavedScheduleDetailScreen(
                                         Icon(
                                             imageVector = Icons.Default.DateRange,
                                             contentDescription = "Saved Note Icon",
-                                            tint = PrimaryPurple,
+                                            tint = Color(0xFFC084FC),
                                             modifier = Modifier.size(22.dp)
                                         )
                                         Spacer(modifier = Modifier.width(8.dp))
@@ -183,21 +183,21 @@ fun SavedScheduleDetailScreen(
                                             text = "Historical Schedule Note",
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.ExtraBold,
-                                            color = PrimaryPurpleDark,
+                                            color = Color.White,
                                             fontSize = 18.sp
                                         )
                                     }
 
                                     Surface(
                                         shape = RoundedCornerShape(12.dp),
-                                        color = Color(0xFFEDE9FE),
-                                        border = BorderStroke(1.dp, Color(0xFFC4B5FD))
+                                        color = NotepadSavedBadgeBg,
+                                        border = BorderStroke(1.dp, NotepadSavedBadgeBorder)
                                     ) {
                                         Text(
                                             text = "SAVED NOTE",
                                             fontWeight = FontWeight.ExtraBold,
                                             fontSize = 11.sp,
-                                            color = PrimaryPurple,
+                                            color = NotepadSavedBadgeText,
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                         )
                                     }
@@ -209,7 +209,7 @@ fun SavedScheduleDetailScreen(
                                     text = "Archived Schedule • $nonFreeCount Activities (${schedule.scheduleData.schedule.size} Total Blocks)",
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = CharcoalMedium
+                                    color = Color(0xFFC4B5FD)
                                 )
 
                                 Spacer(modifier = Modifier.height(14.dp))
@@ -218,14 +218,14 @@ fun SavedScheduleDetailScreen(
                                     Card(
                                         modifier = Modifier.fillMaxWidth(),
                                         shape = RoundedCornerShape(8.dp),
-                                        colors = CardDefaults.cardColors(containerColor = WarningBg),
-                                        border = BorderStroke(1.dp, Color(0xFFFDE68A))
+                                        colors = CardDefaults.cardColors(containerColor = Color(0xFF332015)),
+                                        border = BorderStroke(1.dp, Color(0xFFB45309))
                                     ) {
                                         Column(modifier = Modifier.padding(10.dp)) {
-                                            Text("⚠ Note Warnings:", fontWeight = FontWeight.ExtraBold, color = WarningText, fontSize = 13.sp)
+                                            Text("⚠ Note Warnings:", fontWeight = FontWeight.ExtraBold, color = Color(0xFFFDE68A), fontSize = 13.sp)
                                             Spacer(modifier = Modifier.height(4.dp))
                                             schedule.scheduleData.warnings.forEach { warning ->
-                                                Text("• $warning", color = WarningText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                                Text("• $warning", color = Color(0xFFFDE68A), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                             }
                                         }
                                     }
@@ -252,12 +252,18 @@ fun SavedScheduleDetailScreen(
 
 @Composable
 fun HistoricalScheduleItemRow(item: ScheduleItemDto) {
-    val (bgColor, textColor, accentBarColor) = when (item.category.lowercase()) {
-        "task" -> Triple(FlexibleTaskBg, FlexibleTaskText, PrimaryPurple)
-        "fixed_task" -> Triple(FixedTaskBg, FixedTaskText, Color(0xFFDC2626))
-        "break" -> Triple(BreakBg, BreakText, Color(0xFFD97706))
-        "meal", "breakfast", "lunch", "dinner" -> Triple(MealBg, MealText, Color(0xFF16A34A))
-        else -> Triple(FreeTimeBg, FreeTimeText, Color(0xFF94A3B8))
+    val isBreakOrFree = item.category.lowercase() in listOf("break", "free_time", "buffer") ||
+        item.title.lowercase().contains("break") || item.title.lowercase().contains("free") || item.title.lowercase().contains("buffer")
+
+    val bgColor = if (isBreakOrFree) UnifiedBreakCardBg else UnifiedTaskCardBg
+    val textColor = if (isBreakOrFree) UnifiedBreakCardText else UnifiedTaskCardText
+    val borderColor = if (isBreakOrFree) UnifiedBreakCardBorder else UnifiedTaskCardBorder
+    val accentBarColor = if (isBreakOrFree) {
+        UnifiedBreakAccent
+    } else if (item.category.lowercase() == "fixed_task") {
+        UnifiedFixedAccent
+    } else {
+        UnifiedTaskAccent
     }
 
     val startFormatted = TimeUtils.minutesToFormattedTime(item.start)
@@ -267,21 +273,21 @@ fun HistoricalScheduleItemRow(item: ScheduleItemDto) {
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(10.dp),
         color = bgColor,
-        border = BorderStroke(1.dp, textColor.copy(alpha = 0.2f))
+        border = BorderStroke(1.dp, borderColor)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 9.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
                     .width(4.dp)
-                    .height(28.dp)
+                    .height(30.dp)
                     .background(accentBarColor, RoundedCornerShape(2.dp))
             )
             Spacer(modifier = Modifier.width(10.dp))
@@ -291,7 +297,7 @@ fun HistoricalScheduleItemRow(item: ScheduleItemDto) {
                     text = timeRangeText,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = textColor.copy(alpha = 0.9f)
+                    color = if (isBreakOrFree) textColor.copy(alpha = 0.85f) else UnifiedTaskCardSubtext
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
@@ -306,7 +312,7 @@ fun HistoricalScheduleItemRow(item: ScheduleItemDto) {
                 Spacer(modifier = Modifier.width(8.dp))
                 Surface(
                     shape = RoundedCornerShape(6.dp),
-                    color = textColor.copy(alpha = 0.12f)
+                    color = textColor.copy(alpha = 0.15f)
                 ) {
                     Text(
                         text = TimeUtils.formatDuration(duration),

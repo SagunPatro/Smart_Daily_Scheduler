@@ -21,8 +21,16 @@ android {
     }
 
     buildTypes {
+        val prodBaseUrl = (project.findProperty("PRODUCTION_BASE_URL") as String?)
+            ?.let { if (it.endsWith("/")) it else "$it/" }
+            ?: "https://api.smartscheduler.app/"
+
+        debug {
+            buildConfigField("String", "PRODUCTION_BASE_URL", "\"$prodBaseUrl\"")
+        }
         release {
             isMinifyEnabled = false
+            buildConfigField("String", "PRODUCTION_BASE_URL", "\"$prodBaseUrl\"")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -41,6 +49,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     composeOptions {

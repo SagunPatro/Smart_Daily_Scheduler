@@ -198,7 +198,10 @@ class TestPreferenceLearning(unittest.TestCase):
             {"task_name": "breakfast", "duration": 15, "is_fixed": False}
         ]
 
-        result = generate_schedule(540, 840, tasks, user_id=self.user1.id, db_session=self.db)
+        result = generate_schedule(
+            540, 840, tasks, user_id=self.user1.id, db_session=self.db,
+            ordering_mode="INTELLIGENT_REORDERING"
+        )
         blocks = result["schedule"]
 
         # Expected:
@@ -235,7 +238,10 @@ class TestPreferenceLearning(unittest.TestCase):
             {"task_name": "study", "duration": 40, "is_fixed": False}
         ]
 
-        result = generate_schedule(540, 840, tasks, user_id=self.user1.id, db_session=self.db)
+        result = generate_schedule(
+            540, 840, tasks, user_id=self.user1.id, db_session=self.db,
+            ordering_mode="INTELLIGENT_REORDERING"
+        )
         blocks = result["schedule"]
 
         # Bathing followed directly by study with NO break in between
@@ -270,7 +276,10 @@ class TestPreferenceLearning(unittest.TestCase):
             {"task_name": "breakfast", "duration": 15, "is_fixed": False}
         ]
 
-        result = generate_schedule(540, 840, tasks, user_id=self.user1.id, db_session=self.db)
+        result = generate_schedule(
+            540, 840, tasks, user_id=self.user1.id, db_session=self.db,
+            ordering_mode="INTELLIGENT_REORDERING"
+        )
         blocks = result["schedule"]
 
         # Ensure Fixed Meeting strictly starts at 565 (09:25) and ends at 600 (10:00)

@@ -55,6 +55,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.navigation.NavController
 import com.smartscheduler.app.data.model.MLStatusResponseDto
+import com.smartscheduler.app.data.model.OrderingMode
 import com.smartscheduler.app.data.model.ScheduleItemDto
 import com.smartscheduler.app.data.model.ScheduleResponseDto
 import com.smartscheduler.app.data.model.TaskDto
@@ -332,8 +333,8 @@ fun TaskSchedulerScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFFF3E8FF)),
-                        border = BorderStroke(1.dp, Color(0xFFC084FC))
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF2C2042)),
+                        border = BorderStroke(1.dp, Color(0xFF7C3AED))
                     ) {
                         Row(
                             modifier = Modifier.padding(12.dp),
@@ -342,13 +343,13 @@ fun TaskSchedulerScreen(
                             Icon(
                                 imageVector = Icons.Default.Info,
                                 contentDescription = "Notice",
-                                tint = PrimaryPurple,
+                                tint = Color(0xFFC084FC),
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
                                 text = notice,
-                                color = PrimaryPurpleDark,
+                                color = Color(0xFFEDE9FE),
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium,
                                 modifier = Modifier.weight(1f)
@@ -368,7 +369,9 @@ fun TaskSchedulerScreen(
             DaySettingsCard(
                 dayStartMinutes = uiState.dayStartMinutes,
                 dayEndMinutes = uiState.dayEndMinutes,
-                onSettingsChanged = { start, end -> viewModel.updateDaySettings(start, end) }
+                orderingMode = uiState.orderingMode,
+                onSettingsChanged = { start, end -> viewModel.updateDaySettings(start, end) },
+                onOpenOrderingSettings = { viewModel.openSettingsDialog() }
             )
 
             // SECTION 2: Task Management Header & List
@@ -415,8 +418,8 @@ fun TaskSchedulerScreen(
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
-                            color = LavenderBackground,
-                            border = BorderStroke(1.dp, LavenderBorder.copy(alpha = 0.5f))
+                            color = PurpleCardSurface,
+                            border = BorderStroke(1.dp, PurpleCardBorder)
                         ) {
                             Column(
                                 modifier = Modifier.padding(16.dp),
@@ -426,14 +429,14 @@ fun TaskSchedulerScreen(
                                     text = "No tasks added yet",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = Color.White
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                     text = "Tap 'Add Task' above to add your daily flexible or fixed time tasks.",
                                     style = MaterialTheme.typography.bodySmall,
                                     textAlign = TextAlign.Center,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = Color(0xFFC4B5FD)
                                 )
                             }
                         }
@@ -511,15 +514,15 @@ fun TaskSchedulerScreen(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
-                    color = LavenderBackground,
-                    border = BorderStroke(1.dp, LavenderBorder.copy(alpha = 0.5f))
+                    color = PurpleCardSurface,
+                    border = BorderStroke(1.dp, PurpleCardBorder)
                 ) {
                     Text(
                         text = "Configure your day window and tasks above, then tap 'Generate Daily Schedule'. You will be able to review and confirm saving the schedule.",
                         style = MaterialTheme.typography.bodySmall,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(16.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = Color(0xFFD6BCFA)
                     )
                 }
             }
@@ -585,6 +588,8 @@ fun TaskSchedulerScreen(
         SettingsDialog(
             dayStartMinutes = uiState.dayStartMinutes,
             dayEndMinutes = uiState.dayEndMinutes,
+            orderingMode = uiState.orderingMode,
+            onOrderingModeSelected = { mode -> viewModel.updateOrderingMode(mode) },
             onDismiss = { viewModel.closeSettingsDialog() }
         )
     }
@@ -675,7 +680,9 @@ fun Material3TimePickerDialog(
 fun DaySettingsCard(
     dayStartMinutes: Int,
     dayEndMinutes: Int,
-    onSettingsChanged: (Int, Int) -> Unit
+    orderingMode: OrderingMode = OrderingMode.STRICT_INPUT_ORDER,
+    onSettingsChanged: (Int, Int) -> Unit,
+    onOpenOrderingSettings: () -> Unit = {}
 ) {
     var showStartPicker by remember { mutableStateOf(false) }
     var showEndPicker by remember { mutableStateOf(false) }
@@ -705,22 +712,22 @@ fun DaySettingsCard(
                         .weight(1f)
                         .clickable { showStartPicker = true },
                     shape = RoundedCornerShape(12.dp),
-                    color = LavenderBackground,
-                    border = BorderStroke(1.dp, LavenderBorder)
+                    color = DayWindowBoxBg,
+                    border = BorderStroke(1.dp, DayWindowBoxBorder)
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text(
                             text = "Day Start",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = DayWindowLabel,
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = "${TimeUtils.minutesToFormattedTime(dayStartMinutes)} (${TimeUtils.minutesTo12HourTime(dayStartMinutes)})",
                             style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            fontWeight = FontWeight.Bold,
+                            color = DayWindowValue
                         )
                     }
                 }
@@ -731,24 +738,62 @@ fun DaySettingsCard(
                         .weight(1f)
                         .clickable { showEndPicker = true },
                     shape = RoundedCornerShape(12.dp),
-                    color = LavenderBackground,
-                    border = BorderStroke(1.dp, LavenderBorder)
+                    color = DayWindowBoxBg,
+                    border = BorderStroke(1.dp, DayWindowBoxBorder)
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text(
                             text = "Day End",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = DayWindowLabel,
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = "${TimeUtils.minutesToFormattedTime(dayEndMinutes)} (${TimeUtils.minutesTo12HourTime(dayEndMinutes)})",
                             style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = DayWindowValue
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onOpenOrderingSettings() },
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                border = BorderStroke(1.dp, LavenderBorder)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Task Ordering Policy",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = orderingMode.title,
+                            style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
+                    Text(
+                        text = "Change",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }
@@ -814,15 +859,15 @@ fun TaskItemCard(
                     Spacer(modifier = Modifier.width(8.dp))
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = if (task.isFixed) FixedTaskBg else FlexibleTaskBg,
-                        border = BorderStroke(0.5.dp, if (task.isFixed) FixedTaskText.copy(alpha = 0.25f) else FlexibleTaskText.copy(alpha = 0.25f))
+                        color = if (task.isFixed) FixedBadgeBg else FlexibleBadgeBg,
+                        border = BorderStroke(1.dp, if (task.isFixed) FixedBadgeBorder else FlexibleBadgeBorder)
                     ) {
                         Text(
                             text = if (task.isFixed) "Fixed" else "Flexible",
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = if (task.isFixed) FixedTaskText else FlexibleTaskText
+                            color = if (task.isFixed) FixedBadgeText else FlexibleBadgeText
                         )
                     }
                 }
@@ -1059,6 +1104,30 @@ fun ScheduleConfirmationDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                if (preview.conflicts.isNotEmpty()) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(8.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+                    ) {
+                        Column(modifier = Modifier.padding(10.dp)) {
+                            Text(
+                                "Scheduling Conflicts:",
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                fontSize = 12.sp
+                            )
+                            preview.conflicts.forEach { conflict ->
+                                Text(
+                                    "• $conflict",
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    fontSize = 11.sp
+                                )
+                            }
+                        }
+                    }
+                }
+
                 if (preview.warnings.isNotEmpty()) {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
@@ -1082,18 +1151,18 @@ fun ScheduleConfirmationDialog(
                 )
 
                 preview.schedule.forEach { item ->
-                    val (bgColor, textColor) = when (item.category.lowercase()) {
-                        "task" -> Pair(FlexibleTaskBg, FlexibleTaskText)
-                        "fixed_task" -> Pair(FixedTaskBg, FixedTaskText)
-                        "break" -> Pair(BreakBg, BreakText)
-                        "meal", "breakfast", "lunch", "dinner" -> Pair(MealBg, MealText)
-                        else -> Pair(FreeTimeBg, FreeTimeText)
-                    }
+                    val isBreakOrFree = item.category.lowercase() in listOf("break", "free_time", "buffer") ||
+                        item.title.lowercase().contains("break") || item.title.lowercase().contains("free") || item.title.lowercase().contains("buffer")
+
+                    val bgColor = if (isBreakOrFree) UnifiedBreakCardBg else UnifiedTaskCardBg
+                    val textColor = if (isBreakOrFree) UnifiedBreakCardText else UnifiedTaskCardText
+                    val borderColor = if (isBreakOrFree) UnifiedBreakCardBorder else UnifiedTaskCardBorder
 
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(8.dp),
-                        color = bgColor
+                        color = bgColor,
+                        border = BorderStroke(1.dp, borderColor)
                     ) {
                         Row(
                             modifier = Modifier
@@ -1225,7 +1294,7 @@ fun SpiralBindingHeader(
 @Composable
 fun NotebookPerforatedLine(
     modifier: Modifier = Modifier,
-    lineColor: Color = Color(0xFFC084FC).copy(alpha = 0.45f)
+    lineColor: Color = Color(0xFF7C3AED).copy(alpha = 0.5f)
 ) {
     Canvas(
         modifier = modifier
@@ -1255,23 +1324,23 @@ fun ScheduleDisplayCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp, topStart = 14.dp, topEnd = 14.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color(0xFFFAF7FD) // Light pastel notepad paper background
+            containerColor = NotepadCardSurface // Deep rich purple sheet
         ),
-        border = BorderStroke(1.5.dp, Color(0xFFD8B4FE)), // Light purple note border
+        border = BorderStroke(1.5.dp, NotepadCardBorder), // Subtle refined purple border
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // 1. Light Purple Spirals at the top of the note
+            // 1. Purple Spirals at the top of the note
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFFF3E8FF).copy(alpha = 0.5f))
+                    .background(NotepadSpiralHeader)
                     .padding(vertical = 4.dp)
             ) {
                 SpiralBindingHeader(
-                    spiralColor = Color(0xFFC084FC),      // Light purple spirals
-                    spiralHighlight = Color(0xFFE9D5FF),  // Shiny metallic lavender highlight
-                    holeColor = Color(0xFF382952)
+                    spiralColor = Color(0xFFC084FC),      // Vibrant metallic purple wire
+                    spiralHighlight = Color(0xFFE9D5FF),  // Shiny highlight
+                    holeColor = Color(0xFF130E20)         // Dark shadow punch hole
                 )
             }
 
@@ -1297,7 +1366,7 @@ fun ScheduleDisplayCard(
                         Icon(
                             imageVector = Icons.Default.DateRange,
                             contentDescription = "Saved Note Icon",
-                            tint = PrimaryPurple,
+                            tint = Color(0xFFC084FC),
                             modifier = Modifier.size(22.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -1305,7 +1374,7 @@ fun ScheduleDisplayCard(
                             text = "Daily Schedule Note",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.ExtraBold, // Bold text on note
-                            color = PrimaryPurpleDark,
+                            color = Color.White,
                             fontSize = 18.sp
                         )
                     }
@@ -1313,14 +1382,14 @@ fun ScheduleDisplayCard(
                     // Bold Saved Badge
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = Color(0xFFEDE9FE),
-                        border = BorderStroke(1.dp, Color(0xFFC4B5FD))
+                        color = NotepadSavedBadgeBg,
+                        border = BorderStroke(1.dp, NotepadSavedBadgeBorder)
                     ) {
                         Text(
                             text = "✓ SAVED NOTE",
                             fontWeight = FontWeight.ExtraBold, // Bold text
                             fontSize = 11.sp,
-                            color = PrimaryPurple,
+                            color = NotepadSavedBadgeText,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         )
                     }
@@ -1334,31 +1403,60 @@ fun ScheduleDisplayCard(
                     text = "Active Schedule • $nonFreeCount Scheduled Activities (${scheduleResponse.schedule.size} Total Blocks)",
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Bold, // Bold text
-                    color = CharcoalMedium
+                    color = Color(0xFFC4B5FD)
                 )
 
                 Spacer(modifier = Modifier.height(14.dp))
+
+                // Conflicts section (distinct from warnings)
+                if (scheduleResponse.conflicts.isNotEmpty()) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(8.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF450A0A)),
+                        border = BorderStroke(1.dp, Color(0xFFEF4444))
+                    ) {
+                        Column(modifier = Modifier.padding(10.dp)) {
+                            Text(
+                                text = "Scheduling Conflicts:",
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color(0xFFFCA5A5),
+                                fontSize = 13.sp
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            scheduleResponse.conflicts.forEach { conflict ->
+                                Text(
+                                    text = "• $conflict",
+                                    color = Color(0xFFFCA5A5),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(14.dp))
+                }
 
                 // Warnings section with bold text
                 if (scheduleResponse.warnings.isNotEmpty()) {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(8.dp),
-                        colors = CardDefaults.cardColors(containerColor = WarningBg),
-                        border = BorderStroke(1.dp, Color(0xFFFDE68A))
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF332015)),
+                        border = BorderStroke(1.dp, Color(0xFFB45309))
                     ) {
                         Column(modifier = Modifier.padding(10.dp)) {
                             Text(
                                 text = "⚠ Note Warnings:",
                                 fontWeight = FontWeight.ExtraBold, // Bold text
-                                color = WarningText,
+                                color = Color(0xFFFDE68A),
                                 fontSize = 13.sp
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             scheduleResponse.warnings.forEach { warning ->
                                 Text(
                                     text = "• $warning",
-                                    color = WarningText,
+                                    color = Color(0xFFFDE68A),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold // Bold text
                                 )
@@ -1378,7 +1476,7 @@ fun ScheduleDisplayCard(
                 if (onResetScheduleClick != null) {
                     Spacer(modifier = Modifier.height(16.dp))
                     HorizontalDivider(
-                        color = Color(0xFFE9D5FF),
+                        color = Color(0xFF4C3D6E),
                         thickness = 1.dp
                     )
                     Spacer(modifier = Modifier.height(12.dp))
@@ -1386,19 +1484,21 @@ fun ScheduleDisplayCard(
                         onClick = { onResetScheduleClick() },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = PrimaryPurple),
-                        border = BorderStroke(1.5.dp, PrimaryPurple.copy(alpha = 0.5f))
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFD6BCFA)),
+                        border = BorderStroke(1.5.dp, Color(0xFF7C3AED).copy(alpha = 0.6f))
                     ) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
                             contentDescription = "Reset Schedule",
+                            tint = Color(0xFFC084FC),
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "Reset Active Schedule / Plan New Day",
                             fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp
+                            fontSize = 13.sp,
+                            color = Color(0xFFD6BCFA)
                         )
                     }
                 }
@@ -1412,31 +1512,36 @@ fun ScheduleItemRow(
     item: ScheduleItemDto,
     onFeedbackClick: ((ScheduleItemDto) -> Unit)? = null
 ) {
-    val (bgColor, textColor, accentBarColor) = when (item.category.lowercase()) {
-        "task" -> Triple(FlexibleTaskBg, FlexibleTaskText, PrimaryPurple)
-        "fixed_task" -> Triple(FixedTaskBg, FixedTaskText, Color(0xFFDC2626))
-        "break" -> Triple(BreakBg, BreakText, Color(0xFFD97706))
-        "meal", "breakfast", "lunch", "dinner" -> Triple(MealBg, MealText, Color(0xFF16A34A))
-        else -> Triple(FreeTimeBg, FreeTimeText, Color(0xFF94A3B8))
+    val isBreakOrFree = item.category.lowercase() in listOf("break", "free_time", "buffer") ||
+        item.title.lowercase().contains("break") || item.title.lowercase().contains("free") || item.title.lowercase().contains("buffer")
+
+    val bgColor = if (isBreakOrFree) UnifiedBreakCardBg else UnifiedTaskCardBg
+    val textColor = if (isBreakOrFree) UnifiedBreakCardText else UnifiedTaskCardText
+    val borderColor = if (isBreakOrFree) UnifiedBreakCardBorder else UnifiedTaskCardBorder
+    val accentBarColor = if (isBreakOrFree) {
+        UnifiedBreakAccent
+    } else if (item.category.lowercase() == "fixed_task") {
+        UnifiedFixedAccent
+    } else {
+        UnifiedTaskAccent
     }
 
     val startFormatted = TimeUtils.minutesToFormattedTime(item.start)
     val endFormatted = TimeUtils.minutesToFormattedTime(item.end)
     val timeRangeText = "$startFormatted - $endFormatted"
-    val isFeedbackEligible = item.category.lowercase() in listOf("task", "meal", "breakfast", "lunch", "dinner") ||
-        item.title.lowercase() in listOf("breakfast", "lunch", "dinner")
+    val isFeedbackEligible = !isBreakOrFree
     val duration = item.end - item.start
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(10.dp),
         color = bgColor,
-        border = BorderStroke(1.dp, textColor.copy(alpha = 0.2f))
+        border = BorderStroke(1.dp, borderColor)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 9.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -1444,7 +1549,7 @@ fun ScheduleItemRow(
             Box(
                 modifier = Modifier
                     .width(4.dp)
-                    .height(28.dp)
+                    .height(30.dp)
                     .background(accentBarColor, RoundedCornerShape(2.dp))
             )
             Spacer(modifier = Modifier.width(10.dp))
@@ -1455,7 +1560,7 @@ fun ScheduleItemRow(
                         text = timeRangeText,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold, // Bold time text
-                        color = textColor.copy(alpha = 0.9f)
+                        color = if (isBreakOrFree) textColor.copy(alpha = 0.85f) else UnifiedTaskCardSubtext
                     )
                 }
                 Spacer(modifier = Modifier.height(2.dp))
@@ -1474,8 +1579,8 @@ fun ScheduleItemRow(
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
                     modifier = Modifier.height(30.dp),
                     shape = RoundedCornerShape(6.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = textColor),
-                    border = BorderStroke(1.dp, textColor)
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = UnifiedTaskCardSubtext),
+                    border = BorderStroke(1.dp, UnifiedTaskCardBorder)
                 ) {
                     Text("Feedback", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold) // Bold button text
                 }
@@ -1483,7 +1588,7 @@ fun ScheduleItemRow(
                 Spacer(modifier = Modifier.width(8.dp))
                 Surface(
                     shape = RoundedCornerShape(6.dp),
-                    color = textColor.copy(alpha = 0.12f)
+                    color = textColor.copy(alpha = 0.15f)
                 ) {
                     Text(
                         text = TimeUtils.formatDuration(duration),
@@ -1566,8 +1671,8 @@ fun SmartLearningCard(
                 Spacer(modifier = Modifier.height(10.dp))
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = LavenderBackground,
-                    border = BorderStroke(1.dp, LavenderBorder.copy(alpha = 0.5f)),
+                    color = PurpleCardSurface,
+                    border = BorderStroke(1.dp, PurpleCardBorder),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(10.dp)) {
@@ -1578,12 +1683,14 @@ fun SmartLearningCard(
                             Text(
                                 text = "Feedback recorded: ${status.userFeedbackCount}",
                                 fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium
+                                fontWeight = FontWeight.Medium,
+                                color = Color.White
                             )
                             Text(
                                 text = "Personalized tasks: ${status.personalizedTaskCount}",
                                 fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium
+                                fontWeight = FontWeight.Medium,
+                                color = Color(0xFFC4B5FD)
                             )
                         }
 
@@ -1592,7 +1699,7 @@ fun SmartLearningCard(
                             Text(
                                 text = "Personalized for: " + status.personalizedTasks.joinToString(", ") { "• $it" },
                                 fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = Color(0xFFD6BCFA),
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
@@ -1910,8 +2017,17 @@ fun SavedTasksOverviewDialog(
 fun SettingsDialog(
     dayStartMinutes: Int,
     dayEndMinutes: Int,
+    orderingMode: OrderingMode = OrderingMode.STRICT_INPUT_ORDER,
+    onOrderingModeSelected: (OrderingMode) -> Unit = {},
     onDismiss: () -> Unit
 ) {
+    var showServerConfigDialog by remember { mutableStateOf(false) }
+    val serverConfigManager = remember { com.smartscheduler.app.SmartSchedulerApp.instance.serverConfigManager }
+
+    if (showServerConfigDialog) {
+        com.smartscheduler.app.ui.components.ServerConfigDialog(onDismiss = { showServerConfigDialog = false })
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(16.dp),
@@ -1919,12 +2035,75 @@ fun SettingsDialog(
         tonalElevation = 6.dp,
         title = { Text("App Settings & Info", fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("Task Ordering Policy:", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                OrderingMode.entries.forEach { mode ->
+                    val isSelected = mode == orderingMode
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onOrderingModeSelected(mode) },
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (isSelected) {
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                        },
+                        border = BorderStroke(
+                            1.dp,
+                            if (isSelected) MaterialTheme.colorScheme.primary else LavenderBorder
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(10.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            RadioButton(
+                                selected = isSelected,
+                                onClick = { onOrderingModeSelected(mode) },
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column {
+                                Text(
+                                    text = mode.title,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = mode.description,
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+                HorizontalDivider()
+                Spacer(modifier = Modifier.height(4.dp))
+
                 Text("Configuration:", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 Text("• Active Day Window: ${TimeUtils.minutesToFormattedTime(dayStartMinutes)} - ${TimeUtils.minutesToFormattedTime(dayEndMinutes)}", fontSize = 12.sp)
-                Text("• Backend Server: http://10.0.2.2:8000 (Local / Emulator)", fontSize = 12.sp)
+                Text("• Backend Server: ${serverConfigManager.serverUrl}", fontSize = 12.sp)
                 Text("• Theme: Material 3 Purple & Lavender", fontSize = 12.sp)
                 Text("• Version: 1.0.0", fontSize = 12.sp)
+                Spacer(modifier = Modifier.height(4.dp))
+                OutlinedButton(
+                    onClick = { showServerConfigDialog = true },
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Change Server URL")
+                }
             }
         },
         confirmButton = {

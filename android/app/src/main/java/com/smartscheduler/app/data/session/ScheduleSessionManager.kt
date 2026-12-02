@@ -3,6 +3,7 @@ package com.smartscheduler.app.data.session
 import android.content.Context
 import android.content.SharedPreferences
 import com.google.gson.Gson
+import com.smartscheduler.app.data.model.OrderingMode
 import com.smartscheduler.app.data.model.ScheduleResponseDto
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -85,6 +86,15 @@ class ScheduleSessionManager(context: Context) {
             .apply()
     }
 
+    fun getOrderingMode(): OrderingMode {
+        val saved = prefs.getString(KEY_ORDERING_MODE, OrderingMode.STRICT_INPUT_ORDER.apiValue)
+        return OrderingMode.fromApiValue(saved)
+    }
+
+    fun setOrderingMode(mode: OrderingMode) {
+        prefs.edit().putString(KEY_ORDERING_MODE, mode.apiValue).apply()
+    }
+
     private fun getTodayDateString(): String {
         return SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
     }
@@ -96,5 +106,6 @@ class ScheduleSessionManager(context: Context) {
         private const val KEY_DAY_START = "active_day_start"
         private const val KEY_DAY_END = "active_day_end"
         private const val KEY_SAVED_TIMESTAMP = "active_saved_timestamp"
+        private const val KEY_ORDERING_MODE = "task_ordering_mode"
     }
 }

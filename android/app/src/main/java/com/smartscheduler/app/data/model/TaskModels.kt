@@ -7,7 +7,8 @@ data class TaskCreateDto(
     @SerializedName("duration") val duration: Int, // minutes
     @SerializedName("is_fixed") val isFixed: Boolean = false,
     @SerializedName("fixed_start") val fixedStart: Int? = null, // minutes from midnight
-    @SerializedName("fixed_end") val fixedEnd: Int? = null // minutes from midnight
+    @SerializedName("fixed_end") val fixedEnd: Int? = null, // minutes from midnight
+    @SerializedName("input_order") val inputOrder: Int? = null
 )
 
 data class TaskUpdateDto(

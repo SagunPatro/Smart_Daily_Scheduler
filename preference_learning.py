@@ -13,7 +13,10 @@ class ExtractedPreference:
 
 
 # Recognized meal keywords
-SUPPORTED_MEALS = {"breakfast", "lunch", "dinner"}
+SUPPORTED_MEALS = {
+    "breakfast", "lunch", "dinner", "evening snacks", "evg snacks",
+    "evening snack", "evg snack", "snacks", "snack", "tea", "coffee", "supper", "brunch"
+}
 
 # Common gerund/noun mappings for normalization
 STEM_MAP = {
@@ -33,7 +36,15 @@ STEM_MAP = {
     "walk": "walking",
     "walking": "walking",
     "exercise": "exercise",
-    "workout": "workout"
+    "workout": "workout",
+    "evg snacks": "evening snacks",
+    "evg snack": "evening snacks",
+    "evening snack": "evening snacks",
+    "evening snacks": "evening snacks",
+    "snacks": "evening snacks",
+    "snack": "evening snacks",
+    "tea": "evening snacks",
+    "coffee": "evening snacks",
 }
 
 

@@ -51,7 +51,9 @@ data class TaskSchedulerUiState(
     val isFeedbackInfoDialogOpen: Boolean = false,
     val isSavedTasksDialogOpen: Boolean = false,
     val isSettingsDialogOpen: Boolean = false,
-    val scheduleResetNotice: String? = null
+    val scheduleResetNotice: String? = null,
+    // User-Controlled Task Ordering Policy (Default: STRICT_INPUT_ORDER)
+    val orderingMode: OrderingMode = OrderingMode.STRICT_INPUT_ORDER
 )
 
 sealed class SchedulerNavigationEvent {
@@ -73,10 +75,21 @@ class TaskSchedulerViewModel(
     val navigationEvent: SharedFlow<SchedulerNavigationEvent> = _navigationEvent.asSharedFlow()
 
     init {
+        _uiState.value = _uiState.value.copy(
+            orderingMode = sessionManager?.getOrderingMode() ?: OrderingMode.STRICT_INPUT_ORDER
+        )
         restoreOrResetSessionSchedule()
         loadTasks()
         loadMLStatus()
         observeSessionExpiry()
+    }
+
+    fun updateOrderingMode(mode: OrderingMode) {
+        sessionManager?.setOrderingMode(mode)
+        _uiState.value = _uiState.value.copy(
+            orderingMode = mode,
+            generatedSchedulePreview = null
+        )
     }
 
     private fun restoreOrResetSessionSchedule() {
@@ -411,13 +424,14 @@ class TaskSchedulerViewModel(
             return
         }
 
-        val taskDtos = currentTasks.map { task ->
+        val taskDtos = currentTasks.mapIndexed { index, task ->
             TaskCreateDto(
                 taskName = task.taskName,
                 duration = task.duration,
                 isFixed = task.isFixed,
                 fixedStart = task.fixedStart,
-                fixedEnd = task.fixedEnd
+                fixedEnd = task.fixedEnd,
+                inputOrder = index
             )
         }
 
@@ -426,7 +440,8 @@ class TaskSchedulerViewModel(
             dayEnd = dayEnd,
             tasks = taskDtos,
             title = "Daily Focus Plan",
-            saveToHistory = false
+            saveToHistory = false,
+            orderingMode = _uiState.value.orderingMode.apiValue
         )
 
         viewModelScope.launch {
@@ -456,13 +471,14 @@ class TaskSchedulerViewModel(
         val dayStart = _uiState.value.dayStartMinutes
         val dayEnd = _uiState.value.dayEndMinutes
 
-        val taskDtos = currentTasks.map { task ->
+        val taskDtos = currentTasks.mapIndexed { index, task ->
             TaskCreateDto(
                 taskName = task.taskName,
                 duration = task.duration,
                 isFixed = task.isFixed,
                 fixedStart = task.fixedStart,
-                fixedEnd = task.fixedEnd
+                fixedEnd = task.fixedEnd,
+                inputOrder = index
             )
         }
 
@@ -471,7 +487,8 @@ class TaskSchedulerViewModel(
             dayEnd = dayEnd,
             tasks = taskDtos,
             title = "Daily Focus Plan",
-            saveToHistory = true
+            saveToHistory = true,
+            orderingMode = _uiState.value.orderingMode.apiValue
         )
 
         viewModelScope.launch {

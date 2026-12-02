@@ -1,5 +1,11 @@
+from enum import Enum
 from pydantic import BaseModel, EmailStr, field_validator, model_validator
 from typing import Optional, List, Any, Union
+
+
+class OrderingMode(str, Enum):
+    STRICT_INPUT_ORDER = "STRICT_INPUT_ORDER"
+    INTELLIGENT_REORDERING = "INTELLIGENT_REORDERING"
 
 
 # ---------- AUTH ----------
@@ -44,6 +50,7 @@ class TaskCreate(BaseModel):
     is_fixed: bool = False
     fixed_start: Optional[int] = None   # minutes from midnight (e.g. 540 = 09:00)
     fixed_end: Optional[int] = None     # minutes from midnight (e.g. 600 = 10:00)
+    input_order: Optional[int] = None   # 0-based input sequence index
 
     @field_validator('task_name')
     def task_name_not_empty(cls, v):
@@ -125,6 +132,7 @@ class ScheduleRequest(BaseModel):
     tasks: List[TaskCreate]
     title: Optional[str] = "Daily Schedule"
     save_to_history: bool = True
+    ordering_mode: OrderingMode = OrderingMode.STRICT_INPUT_ORDER
 
     @field_validator('day_start', 'day_end')
     def valid_day_time(cls, v):

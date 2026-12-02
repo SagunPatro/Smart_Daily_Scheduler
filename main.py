@@ -148,7 +148,8 @@ def create_schedule(
             req.day_end,
             req.tasks,
             user_id=current_user.id,
-            db_session=db
+            db_session=db,
+            ordering_mode=req.ordering_mode.value
         )
         schedule_id = None
         if req.save_to_history:
@@ -175,7 +176,9 @@ def create_schedule(
         return {
             "schedule_id": schedule_id,
             "schedule": result.get("schedule", []),
-            "warnings": result.get("warnings", [])
+            "warnings": result.get("warnings", []),
+            "conflicts": result.get("conflicts", []),
+            "ordering_mode": result.get("ordering_mode", req.ordering_mode.value)
         }
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
